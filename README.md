@@ -1,6 +1,26 @@
 # 📝 ChatHarvest · AI 对话笔记导出
 
-> 把 ChatGPT / Claude / DeepSeek 的对话一键沉淀为**结构化知识笔记**——不是搬运对话，而是自动加工出摘要、标签、行动项和代码清单，支持批量导出全部历史，输出到 Markdown（Obsidian / 本地）、Notion、语雀或剪贴板。全部本地处理，零服务器，不设付费墙。
+> 把 ChatGPT / Claude / DeepSeek 的对话一键沉淀为**结构化知识笔记**——不是搬运对话，而是自动加工出摘要、标签、行动项和代码清单，支持批量导出全部历史，输出到 Markdown（Obsidian / 本地）、Notion、语雀或剪贴板。全部本地处理，零服务器，不设付费墙。MIT 开源。
+
+## 安装
+
+### 方式一：GitHub Release（免开发者模式构建）
+
+1. 到 [**Releases**](https://github.com/sundaysebasian-byte/chatharvest/releases) 下载最新 `chatharvest-*.zip` 并解压
+2. Chrome 打开 `chrome://extensions` → 右上角开启「**开发者模式**」
+3. 「加载已解压的扩展程序」→ 选择解压出的文件夹
+4. 工具栏出现 📝 即可使用（首次使用见[用户手册](docs/用户手册.md)）
+
+### 方式二：从源码构建
+
+```bash
+git clone https://github.com/sundaysebasian-byte/chatharvest.git
+cd chatharvest
+npm install && npm run build
+# 加载 .output/chrome-mv3（同上第 2、3 步）
+```
+
+更新版本：下载新 Release 解压覆盖，或在 `chrome://extensions` 删除后重新加载新文件夹。设置与导出历史保留在浏览器本地，不会丢失。
 
 ## 为什么做这个
 
@@ -33,16 +53,6 @@
 - **增量去重**：对话指纹（消息数 + 末条消息哈希），单篇重复导出自动识别「内容与上次相同」；批量导出按更新时间跳过未变对话
 - **页面内快捷按钮**：三个平台右下角悬浮「📝」按钮——下载 / 复制 / AI 加工下载 / 批量导出 / 打开设置
 - **健壮性**：所有平台请求 15s 超时；API 路线失败自动降级 DOM 解析，并在弹窗顶部显示「DOM 降级」标记
-
-## 安装（开发者模式）
-
-```bash
-npm install
-npm run build          # 产出 .output/chrome-mv3
-# Chrome → 扩展程序 → 开发者模式 → 加载已解压的扩展程序 → 选择 .output/chrome-mv3
-```
-
-打包分发：`npm run zip` → `.output/chatharvest-0.1.0-chrome.zip`
 
 ## 使用
 
@@ -127,3 +137,4 @@ MIT
 - [实测指南](docs/测试指南.md) — 真实环境全功能测试路径 + 问题反馈模板
 - [用户手册](docs/用户手册.md) — 安装、配置、日常使用、FAQ
 - [上架指南](docs/上架指南.md) — Chrome Web Store 发布流程与审核答辩材料
+- [隐私政策](docs/隐私政策.md) — 零服务器、零遥测，数据只在你的浏览器与你自己的服务之间流动

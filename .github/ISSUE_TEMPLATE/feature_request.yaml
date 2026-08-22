@@ -1,0 +1,21 @@
+name: 💡 功能建议
+description: 新平台、新导出目标、新加工能力等
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你想要什么
+      description: 使用场景比方案更重要——说说你想解决什么问题
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 类别
+      options:
+        - 新 AI 平台适配
+        - 新导出目标（笔记应用）
+        - 知识加工能力
+        - 批量/同步
+        - 其他

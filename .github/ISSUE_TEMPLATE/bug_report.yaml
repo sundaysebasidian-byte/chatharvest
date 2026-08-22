@@ -1,0 +1,50 @@
+name: 🐛 Bug 报告
+description: 平台适配失效、导出失败、内容缺失等
+labels: ['bug']
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 平台
+      options:
+        - ChatGPT
+        - Claude
+        - DeepSeek
+        - 与平台无关（弹窗/设置/批量等）
+    validations:
+      required: true
+  - type: dropdown
+    id: feature
+    attributes:
+      label: 出问题的功能
+      options:
+        - 单篇导出（Markdown/复制/预览）
+        - Notion 导出
+        - 语雀导出
+        - AI 知识加工
+        - 批量导出
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 现象描述
+      description: 具体做了什么、期望什么、实际发生了什么
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: 控制台报错
+      description: '位置：AI 站点页 F12 / chrome://extensions → Service Worker / 弹窗右键检查。请截图或复制红色错误。'
+  - type: textarea
+    id: response
+    attributes:
+      label: 接口响应结构（适配器失败时）
+      description: 'F12 → Network → 对应请求 → 右键 Copy response。**请先删除对话正文，只保留 JSON 结构（字段名），注意脱敏！**'
+  - type: input
+    id: version
+    attributes:
+      label: 扩展版本
+      placeholder: 如 0.2.0（chrome://extensions 查看）
