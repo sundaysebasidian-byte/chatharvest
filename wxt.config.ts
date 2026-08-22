@@ -3,6 +3,7 @@ import { defineConfig } from 'wxt';
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   srcDir: 'src',
+  publicDir: 'src/public',
   manifest: {
     name: 'ChatHarvest · AI 对话笔记导出',
     short_name: 'ChatHarvest',
