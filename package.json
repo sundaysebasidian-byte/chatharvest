@@ -1,0 +1,30 @@
+{
+  "name": "chatharvest",
+  "description": "ChatHarvest · AI 对话笔记导出 — ChatGPT/Claude/DeepSeek 对话一键沉淀为结构化笔记（自动摘要、标签、行动项），导出 Markdown / Notion / 剪贴板，全部本地处理",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build -b chrome",
+    "zip": "wxt zip -b chrome",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "icons": "node scripts/gen-icons.mjs",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.2.7",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@wxt-dev/module-react": "^1.1.3",
+    "jsdom": "^26.0.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.0.0",
+    "wxt": "^0.20.0"
+  }
+}

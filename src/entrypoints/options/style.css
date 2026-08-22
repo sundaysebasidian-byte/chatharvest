@@ -1,0 +1,47 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  color: #1f2328;
+  background: #f6f7fb;
+}
+
+.page { max-width: 640px; margin: 0 auto; padding: 32px 20px 60px; }
+.page h1 { font-size: 20px; margin-bottom: 4px; }
+.page .lead { color: #6b7280; margin-bottom: 24px; }
+
+.card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+.card h2 { font-size: 15px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.card .hint { font-size: 12px; color: #6b7280; line-height: 1.7; margin-bottom: 10px; }
+
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.field label { font-size: 12px; font-weight: 600; color: #4b5563; }
+.field input, .field select {
+  border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit;
+}
+.field input:focus, .field select:focus { outline: 2px solid #c7d2fe; border-color: #6366f1; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.check { display: flex; align-items: center; gap: 8px; margin: 6px 0; cursor: pointer; }
+
+.btn {
+  border: none; border-radius: 8px; padding: 9px 18px; font-size: 13px; cursor: pointer; color: #fff;
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+}
+.btn:hover { filter: brightness(1.06); }
+.btn:disabled { opacity: .5; cursor: wait; }
+.btn-outline {
+  border: 1px solid #c7d2fe; background: #fff; color: #4f46e5; border-radius: 8px; padding: 7px 14px;
+  font-size: 13px; cursor: pointer; margin-left: 10px;
+}
+.btn-outline:hover { background: #eef2ff; }
+.btn-outline:disabled { opacity: .5; cursor: wait; }
+
+.msg { border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-top: 10px; line-height: 1.6; }
+.msg.ok { background: #ecfdf5; color: #065f46; }
+.msg.err { background: #fef2f2; color: #991b1b; }
+
+.save-bar { position: sticky; bottom: 0; background: #f6f7fb; padding: 14px 0 4px; }
+code.k { background: #eef2ff; color: #4338ca; padding: 1px 6px; border-radius: 5px; font-size: 12px; }
+a { color: #4f46e5; }
