@@ -121,3 +121,9 @@ npm run icons     # 重新生成图标（零依赖 PNG 编码器）
 ## License
 
 MIT
+
+## 文档
+
+- [实测指南](docs/测试指南.md) — 真实环境全功能测试路径 + 问题反馈模板
+- [用户手册](docs/用户手册.md) — 安装、配置、日常使用、FAQ
+- [上架指南](docs/上架指南.md) — Chrome Web Store 发布流程与审核答辩材料

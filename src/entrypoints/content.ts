@@ -118,7 +118,7 @@ function injectPanel(): void {
   );
   mkBtn('✨', 'AI 加工后下载', () => run(true, async (n) => downloadText(n.filename, n.markdown)));
   mkBtn('📚', '批量导出历史对话', () => openBatchOverlay());
-  mkBtn('🧩', '打开导出面板', () => chrome.runtime.openOptionsPage());
+  mkBtn('⚙️', '打开设置页', () => chrome.runtime.openOptionsPage());
 
   fab.addEventListener('click', (e) => {
     e.stopPropagation();
