@@ -1,4 +1,5 @@
 import type {
+  ListedConversation,
   MessageAttachment,
   UnifiedConversation,
   UnifiedMessage,
@@ -243,4 +244,33 @@ export class ClaudeAdapter implements PlatformAdapter {
       messages: valid,
     };
   }
+
+  /** 历史列表：兼容数组与 {chat_conversations:[]} 两种响应形状 */
+  async listConversations(max: number): Promise<ListedConversation[]> {
+    const orgId = await this.resolveOrgId();
+    const out: ListedConversation[] = [];
+    const PAGE = 100;
+    for (let offset = 0; offset < max; offset += PAGE) {
+      const raw = await apiFetch<unknown>(
+        `/api/organizations/${orgId}/chat_conversations?limit=${PAGE}&offset=${offset}`,
+      );
+      out.push(...convertClaudeList(raw));
+      if (out.length - offset < PAGE) break;
+    }
+    return out.slice(0, max);
+  }
+}
+
+/** 纯转换：历史列表响应 → 统一列表项（可单测） */
+export function convertClaudeList(raw: unknown): ListedConversation[] {
+  const items: any[] = Array.isArray(raw)
+    ? raw
+    : ((raw as any)?.chat_conversations ?? (raw as any)?.items ?? []);
+  return items
+    .filter((it) => it?.uuid ?? it?.id)
+    .map((it) => ({
+      id: String(it.uuid ?? it.id),
+      title: String(it.name ?? it.title ?? '').trim() || '未命名对话',
+      updatedAt: it.updated_at ? Math.floor(Date.parse(it.updated_at) / 1000) || undefined : undefined,
+    }));
 }

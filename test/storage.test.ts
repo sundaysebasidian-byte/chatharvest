@@ -59,10 +59,17 @@ describe('本地存储与指纹去重', () => {
 
   it('findExport 按 platform:id 定位', async () => {
     installMock();
-    await recordExport(makeConv('c9'), 'notion', 'https://notion.so/page1');
+    await recordExport(makeConv('c9'), 'notion', { notionPageUrl: 'https://notion.so/page1' });
     const rec = await findExport(makeConv('c9'));
     expect(rec?.notionPageUrl).toBe('https://notion.so/page1');
     expect(await findExport(makeConv('other'))).toBeNull();
+  });
+
+  it('语雀 slug 记录后可读取（增量更新依据）', async () => {
+    installMock();
+    await recordExport(makeConv('yu'), 'yuque', { yuqueSlug: 'doc-slug-1' });
+    const rec = await findExport(makeConv('yu'));
+    expect(rec?.yuqueSlug).toBe('doc-slug-1');
   });
 
   it('清空历史', async () => {

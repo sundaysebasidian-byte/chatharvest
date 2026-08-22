@@ -1,4 +1,4 @@
-import type { MessageAttachment, UnifiedConversation, UnifiedMessage } from '../types';
+import type { ListedConversation, MessageAttachment, UnifiedConversation, UnifiedMessage } from '../types';
 import { AdapterError, apiFetch, type PlatformAdapter } from './base';
 import { domToMarkdown } from './dom-to-md';
 
@@ -22,6 +22,26 @@ interface GptConversation {
   update_time?: number;
   current_node?: string;
   mapping?: Record<string, GptNode>;
+}
+
+interface GptConversationListItem {
+  id?: string;
+  title?: string;
+  update_time?: number;
+}
+
+/** 纯转换：历史列表接口响应 → 统一列表项（可单测，兼容数组或 {items:[]} 两种形状） */
+export function convertChatGPTList(raw: unknown): ListedConversation[] {
+  const items: GptConversationListItem[] = Array.isArray(raw)
+    ? (raw as GptConversationListItem[])
+    : ((raw as any)?.items ?? []);
+  return items
+    .filter((it) => it?.id)
+    .map((it) => ({
+      id: String(it.id),
+      title: (it.title ?? '').trim() || '未命名对话',
+      updatedAt: typeof it.update_time === 'number' ? it.update_time : undefined,
+    }));
 }
 
 /** 纯转换：原始 JSON → 统一模型（可单测） */
@@ -137,15 +157,37 @@ export class ChatGPTAdapter implements PlatformAdapter {
     return m ? m[1] : null;
   }
 
-  async fetchConversation(conversationId: string): Promise<UnifiedConversation> {
+  private async authHeaders(): Promise<Record<string, string>> {
     const session = await apiFetch<{ accessToken?: string }>('/api/auth/session');
     const headers: Record<string, string> = { accept: 'application/json' };
     if (session?.accessToken) headers.authorization = `Bearer ${session.accessToken}`;
+    return headers;
+  }
+
+  async fetchConversation(conversationId: string): Promise<UnifiedConversation> {
+    const headers = await this.authHeaders();
     const raw = await apiFetch<GptConversation>(
       `/backend-api/conversation/${conversationId}`,
       { headers },
     );
     return convertChatGPTConversation(raw, conversationId, `https://chatgpt.com/c/${conversationId}`);
+  }
+
+  /** 历史列表：/backend-api/conversations 分页拉取（每页 28，按更新时间倒序） */
+  async listConversations(max: number): Promise<ListedConversation[]> {
+    const headers = await this.authHeaders();
+    const out: ListedConversation[] = [];
+    const PAGE = 28;
+    for (let offset = 0; offset < max; offset += PAGE) {
+      const raw = await apiFetch<unknown>(
+        `/backend-api/conversations?offset=${offset}&limit=${PAGE}&order=updated&is_archived=false`,
+        { headers },
+      );
+      const page = convertChatGPTList(raw);
+      out.push(...page);
+      if (page.length < PAGE) break;
+    }
+    return out.slice(0, max);
   }
 
   async scrapeFromDOM(doc: Document, url: string): Promise<UnifiedConversation> {

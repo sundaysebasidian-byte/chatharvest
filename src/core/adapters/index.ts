@@ -29,11 +29,17 @@ export class ScrapeError extends Error {
   }
 }
 
+export interface ScrapeResult {
+  conversation: UnifiedConversation;
+  /** 实际使用的抓取路线：api = 内部 API（稳定），dom = 页面解析（降级） */
+  route: 'api' | 'dom';
+}
+
 /**
  * 抓取当前页面对应的对话：优先走平台内部 API（抗 UI 改版），失败则降级解析 DOM。
  * 必须在 content script（页面同源）环境中调用。
  */
-export async function scrapeCurrentConversation(location: Location): Promise<UnifiedConversation> {
+export async function scrapeCurrentConversation(location: Location): Promise<ScrapeResult> {
   const adapter = adapterForUrl(location.href);
   if (!adapter) throw new ScrapeError(`不支持的站点：${location.hostname}`, null, false);
 
@@ -58,13 +64,13 @@ export async function scrapeCurrentConversation(location: Location): Promise<Uni
   if (!conversation) {
     const detail = lastError instanceof Error ? lastError.message : String(lastError);
     throw new ScrapeError(
-      `${detail || '无法解析当前对话'}。若页面刚改版，请在 https://github.com/ 反馈。`,
+      `${detail || '无法解析当前对话'}。若页面刚改版，请提 issue 反馈。`,
       adapter,
       !!id,
     );
   }
   conversation.meta.url = location.href.split('#')[0];
-  return conversation;
+  return { conversation, route: id && conversation ? (lastError ? 'dom' : 'api') : 'dom' };
 }
 
 export type { PlatformAdapter } from './base';

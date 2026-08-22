@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convertClaudeConversation, ClaudeAdapter } from '@/core/adapters/claude';
+import { convertClaudeConversation, ClaudeAdapter, convertClaudeList } from '@/core/adapters/claude';
 
 const FIXTURE = {
   uuid: 'c-1',
@@ -92,6 +92,23 @@ describe('Claude 适配器 · convertClaudeConversation', () => {
     expect(conv.meta.title).toBe('写一个脚本');
     expect(conv.meta.model).toBe('claude-sonnet-4-5');
     expect(conv.meta.createdAt).toBe(Math.floor(Date.parse('2026-08-20T10:00:00Z') / 1000));
+  });
+});
+
+describe('Claude 适配器 · 历史列表转换', () => {
+  it('解析裸数组形状（uuid/name/updated_at）', () => {
+    const list = convertClaudeList([
+      { uuid: 'u-1', name: '会话一', updated_at: '2026-08-20T10:00:00Z' },
+      { uuid: 'u-2', name: '' },
+    ]);
+    expect(list[0]).toEqual({ id: 'u-1', title: '会话一', updatedAt: Math.floor(Date.parse('2026-08-20T10:00:00Z') / 1000) });
+    expect(list[1]!.title).toBe('未命名对话');
+  });
+
+  it('兼容 {chat_conversations:[...]} 包装形状', () => {
+    const list = convertClaudeList({ chat_conversations: [{ uuid: 'u-3', name: 'x' }] });
+    expect(list).toHaveLength(1);
+    expect(list[0]!.id).toBe('u-3');
   });
 });
 

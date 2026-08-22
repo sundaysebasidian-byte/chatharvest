@@ -17,19 +17,26 @@ const CONTAINER_CANDIDATES = [
   'div[class*="messageContainer"]',
   'div[class*="chat-message"]',
   'div[class*="msg-content"]',
+  'div[class*="MessageContainer"]',
+  'div[class*="ds-message"]',
+  'div[class*="message-item"]',
 ];
 
-const USER_HINTS = ['user-message', 'userMessage', 'UserMessage', 'human'];
+const USER_HINTS = ['user-message', 'userMessage', 'UserMessage', 'human', 'query-content'];
+const AI_HINTS = ['ai-message', 'aiMessage', 'answer', 'markdown-body', 'response'];
 
 function classifyRole(el: HTMLElement): 'user' | 'assistant' | null {
   const sig = `${el.className} ${el.getAttribute('data-testid') ?? ''} ${
     el.parentElement?.className ?? ''
   }`;
   if (USER_HINTS.some((h) => sig.includes(h))) return 'user';
+  if (AI_HINTS.some((h) => sig.includes(h))) return 'assistant';
   // DeepSeek 的 AI 回复一般带复制/重试按钮组，作为 assistant 的辅助判据
   if (el.querySelector('[class*="copy"], [class*="retry"], [class*="regenerate"]')) {
     return 'assistant';
   }
+  // Markdown 渲染容器（代码块/表格）通常只出现在 AI 回复里
+  if (el.querySelector('pre code, table')) return 'assistant';
   return null;
 }
 

@@ -70,7 +70,14 @@ export interface UnifiedConversation {
   messages: UnifiedMessage[];
 }
 
-export type ExportTarget = 'markdown' | 'notion' | 'clipboard';
+/** 历史对话列表项（批量导出用，不含正文） */
+export interface ListedConversation {
+  id: string;
+  title: string;
+  updatedAt?: number; // epoch 秒
+}
+
+export type ExportTarget = 'markdown' | 'notion' | 'clipboard' | 'yuque';
 
 /** 导出历史记录（仅存元信息，不存正文） */
 export interface ExportRecord {
@@ -83,4 +90,6 @@ export interface ExportRecord {
   exportedAt: number;
   target: ExportTarget;
   notionPageUrl?: string;
+  /** 语雀文档 slug：再次导出时更新同一篇文档（增量同步） */
+  yuqueSlug?: string;
 }

@@ -10,6 +10,7 @@ import type {
   EnrichResponse,
   ExportMarkdownResponse,
   ExportNotionResponse,
+  ExportYuqueResponse,
   ScrapeResponse,
 } from '@/ext/messages';
 import {
@@ -47,6 +48,7 @@ export default function App() {
   const [busyTarget, setBusyTarget] = useState<string | null>(null);
   const [history, setHistory] = useState<ExportRecord[]>([]);
   const [prevExport, setPrevExport] = useState<ExportRecord | null>(null);
+  const [route, setRoute] = useState<'api' | 'dom' | null>(null);
 
   // ── 初始化：抓当前标签页对话 + 读设置 + 读历史 ──
   useEffect(() => {
@@ -62,6 +64,7 @@ export default function App() {
         const resp: ScrapeResponse = await chrome.tabs.sendMessage(active.id, { type: 'chatharvest:scrape' });
         if (!resp?.ok || !resp.conversation) throw new Error(resp?.error ?? '抓取失败');
         setPhase({ kind: 'ready', conv: resp.conversation });
+        setRoute(resp.route ?? null);
         setPrevExport(await findExport(resp.conversation));
         // 默认自动做规则版加工
         if (s.export.autoEnrich) {
@@ -204,16 +207,55 @@ export default function App() {
         markdown: finalMarkdown(conv),
       });
       if (!resp?.ok) throw new Error(resp?.error ?? 'Notion 导出失败');
-      await recordExport(conv, 'notion', resp.pageUrl);
+      const { unchanged } = await recordExport(conv, 'notion', { notionPageUrl: resp.pageUrl });
       setPrevExport(await findExport(conv));
       setNotice({
         kind: 'ok',
-        text: `已导出到 Notion（${resp.pagesCreated ?? 1} 页）${resp.unchanged ? '（内容与上次相同）' : ''}`,
+        text: `已导出到 Notion（${resp.pagesCreated ?? 1} 页）${unchanged ? '（内容与上次相同）' : ''}`,
       });
     } catch (err) {
       setNotice({ kind: 'err', text: err instanceof Error ? err.message : String(err) });
     } finally {
       setBusyTarget(null);
+    }
+  };
+
+  const exportYuque = async () => {
+    if (!conv) return;
+    if (!(settings?.yuque.token && settings.yuque.namespace)) {
+      setNotice({ kind: 'err', text: '尚未配置语雀 Token / 知识库 namespace，请到设置页填写' });
+      return;
+    }
+    setBusyTarget('yuque');
+    setNotice(null);
+    try {
+      const prev = await findExport(conv);
+      const resp: ExportYuqueResponse = await chrome.runtime.sendMessage({
+        type: 'chatharvest:export-yuque',
+        conversation: conv,
+        markdown: finalMarkdown(conv),
+        existingSlug: prev?.yuqueSlug,
+      });
+      if (!resp?.ok || !resp.slug) throw new Error(resp?.error ?? '语雀导出失败');
+      await recordExport(conv, 'yuque', { yuqueSlug: resp.slug });
+      setPrevExport(await findExport(conv));
+      setNotice({
+        kind: 'ok',
+        text: `${resp.updated ? '已更新' : '已发布'}到语雀：${resp.url}`,
+      });
+    } catch (err) {
+      setNotice({ kind: 'err', text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setBusyTarget(null);
+    }
+  };
+
+  const openBatch = async () => {
+    try {
+      const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (active?.id) await chrome.tabs.sendMessage(active.id, { type: 'chatharvest:open-batch' });
+    } finally {
+      window.close();
     }
   };
 
@@ -230,7 +272,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <Header conv={conv} tab={tab} setTab={setTab} prevExport={prevExport} />
+      <Header conv={conv} tab={tab} setTab={setTab} prevExport={prevExport} route={route} />
       <div className="body">
         {tab === 'history' ? (
           <HistoryTab
@@ -243,7 +285,13 @@ export default function App() {
         ) : phase.kind === 'loading' ? (
           <div className="state"><div className="big">⏳</div>正在读取当前对话…</div>
         ) : phase.kind === 'error' ? (
-          <div className="state"><div className="big">🤔</div>{phase.message}</div>
+          <div className="state">
+            <div className="big">🤔</div>
+            {phase.message}
+            <div style={{ marginTop: 10 }}>
+              <button className="btn-ghost" onClick={() => location.reload()}>↻ 重试</button>
+            </div>
+          </div>
         ) : conv ? (
           <>
             <div className="section-title">
@@ -295,10 +343,16 @@ export default function App() {
                 📋 复制
               </button>
               <button className="btn-primary" disabled={busyTarget !== null || selectedCount === 0} onClick={exportNotion}>
-                {busyTarget === 'notion' ? '⏳ 导出到 Notion…' : '🚀 发送到 Notion'}
+                {busyTarget === 'notion' ? '⏳ Notion…' : '🚀 Notion'}
+              </button>
+              <button className="btn-primary" disabled={busyTarget !== null || selectedCount === 0} onClick={exportYuque}>
+                {busyTarget === 'yuque' ? '⏳ 语雀…' : '🐦 语雀'}
               </button>
               <button className="btn-secondary" disabled={selectedCount === 0} onClick={openPreview}>
                 👁 预览 / 编辑
+              </button>
+              <button className="btn-secondary wide" onClick={openBatch}>
+                📚 批量导出历史对话
               </button>
             </div>
           </>
@@ -336,11 +390,13 @@ function Header({
   tab,
   setTab,
   prevExport,
+  route,
 }: {
   conv: UnifiedConversation | null;
   tab: 'export' | 'history';
   setTab: (t: 'export' | 'history') => void;
   prevExport: ExportRecord | null;
+  route: 'api' | 'dom' | null;
 }) {
   return (
     <>
@@ -354,6 +410,11 @@ function Header({
             <div className="sub" title={conv.meta.title}>
               <span className="badge">{PLATFORM_LABELS[conv.meta.platform]}</span>{' '}
               {conv.meta.title}
+              {route === 'dom' && (
+                <span className="badge" style={{ background: '#fef3c7', color: '#92400e', marginLeft: 4 }} title="内部 API 不可用，已降级为页面解析；若内容缺失请刷新页面后重试">
+                  DOM 降级
+                </span>
+              )}
             </div>
             <div className="sub">
               {conv.meta.model ? `${conv.meta.model} · ` : ''}

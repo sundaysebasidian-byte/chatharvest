@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convertChatGPTConversation, ChatGPTAdapter } from '@/core/adapters/chatgpt';
+import { convertChatGPTConversation, ChatGPTAdapter, convertChatGPTList } from '@/core/adapters/chatgpt';
 import type { UnifiedConversation } from '@/core/types';
 
 /** 模拟 backend-api/conversation 响应：含分支（regenerate）、隐藏 system、多模态图片 */
@@ -114,6 +114,26 @@ describe('ChatGPT 适配器 · convertChatGPTConversation', () => {
     expect(() =>
       convertChatGPTConversation({ mapping: {}, current_node: '' }, 'x', 'https://chatgpt.com/c/x'),
     ).toThrow();
+  });
+});
+
+describe('ChatGPT 适配器 · 历史列表转换', () => {
+  it('解析 {items:[...]} 形状并保留更新时间', () => {
+    const list = convertChatGPTList({
+      items: [
+        { id: 'id-1', title: '对话一', update_time: 1755800000 },
+        { id: 'id-2', title: '', update_time: 1755900000 },
+      ],
+      total: 2,
+    });
+    expect(list).toHaveLength(2);
+    expect(list[0]).toEqual({ id: 'id-1', title: '对话一', updatedAt: 1755800000 });
+    expect(list[1]!.title).toBe('未命名对话');
+  });
+
+  it('兼容裸数组形状并过滤无 id 项', () => {
+    const list = convertChatGPTList([{ id: 'a', title: 'x' }, { title: '无id应被过滤' }]);
+    expect(list).toHaveLength(1);
   });
 });
 

@@ -3,6 +3,7 @@ import type { RuntimeMessage } from '@/ext/messages';
 import { llmEnrich } from '@/core/enrich/llm';
 import { ruleEnrich } from '@/core/enrich/rules';
 import { exportConversationToNotion } from '@/core/renderers/notion';
+import { exportConversationToYuque } from '@/core/renderers/yuque';
 import { getSettings } from '@/ext/storage';
 import type { UnifiedConversation } from '@/core/types';
 
@@ -60,6 +61,17 @@ async function handle(msg: RuntimeMessage): Promise<unknown> {
     case 'chatharvest:export-notion': {
       const s = await getSettings();
       const result = await exportConversationToNotion(s.notion, msg.conversation, msg.markdown);
+      return { ok: true, ...result };
+    }
+
+    case 'chatharvest:export-yuque': {
+      const s = await getSettings();
+      const result = await exportConversationToYuque(
+        s.yuque,
+        msg.conversation,
+        msg.markdown,
+        msg.existingSlug,
+      );
       return { ok: true, ...result };
     }
   }

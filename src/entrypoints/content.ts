@@ -4,9 +4,10 @@ import { scrapeCurrentConversation } from '@/core/adapters';
 import { buildFilename, renderMarkdown } from '@/core/renderers/markdown';
 import { getSettings } from '@/ext/storage';
 import type { Enrichment, UnifiedConversation } from '@/core/types';
+import { openBatchOverlay } from './content/batch';
 
-async function buildNote(withLlm: boolean): Promise<{ markdown: string; filename: string; conv: UnifiedConversation }> {
-  const conv = await scrapeCurrentConversation(location);
+async function buildNote(withLlm: boolean): Promise<{ markdown: string; filename: string }> {
+  const { conversation: conv } = await scrapeCurrentConversation(location);
   let enrichment: Enrichment | null = null;
   const settings = await getSettings();
   const wantLlm = withLlm && settings.llm.apiKey && settings.llm.baseURL && settings.llm.model;
@@ -23,7 +24,7 @@ async function buildNote(withLlm: boolean): Promise<{ markdown: string; filename
     selectedIds: null,
     includeEnrichHead: !!enrichment,
   });
-  return { markdown, filename: buildFilename(conv), conv };
+  return { markdown, filename: buildFilename(conv) };
 }
 
 function downloadText(filename: string, text: string): void {
@@ -35,13 +36,7 @@ function downloadText(filename: string, text: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-interface PanelElements {
-  host: HTMLDivElement;
-  status: (text: string, kind?: 'ok' | 'err') => void;
-  setBusy: (busy: boolean) => void;
-}
-
-function injectPanel(): PanelElements {
+function injectPanel(): void {
   const host = document.createElement('div');
   host.id = 'chatharvest-host';
   host.style.cssText = 'position:fixed;z-index:2147483646;right:20px;bottom:20px;';
@@ -58,9 +53,10 @@ function injectPanel(): PanelElements {
       padding: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.18); display: none; }
     .panel.open { display: block; }
     .panel button.act { display: flex; align-items: center; gap: 8px; width: 100%; border: none; background: #f5f5f7;
-      border-radius: 8px; padding: 9px 10px; font-size: 13px; cursor: pointer; color: #1f2328; margin-top: 6px; }
+      border-radius: 8px; padding: 9px 10px; font-size: 13px; cursor: pointer; color: #1f2328; margin-top: 6px; text-align: left; }
     .panel button.act:hover { background: #ebebf0; }
     .panel button.act:disabled { opacity: .5; cursor: wait; }
+    .panel .sep { height: 1px; background: #e5e7eb; margin: 8px 4px 2px; }
     .status { font-size: 12px; margin-top: 8px; min-height: 16px; color: #6b7280; line-height: 1.4; }
     .status.err { color: #dc2626; }
     .status.ok { color: #059669; }
@@ -75,15 +71,6 @@ function injectPanel(): PanelElements {
   const panel = document.createElement('div');
   panel.className = 'panel';
 
-  const mkBtn = (emoji: string, label: string, onClick: (btn: HTMLButtonElement) => void) => {
-    const b = document.createElement('button');
-    b.className = 'act';
-    b.innerHTML = `<span>${emoji}</span><span>${label}</span>`;
-    b.addEventListener('click', () => onClick(b));
-    panel.appendChild(b);
-    return b;
-  };
-
   const status = document.createElement('div');
   status.className = 'status';
   panel.appendChild(status);
@@ -91,7 +78,18 @@ function injectPanel(): PanelElements {
   let busy = false;
   const buttons: HTMLButtonElement[] = [];
 
-  const run = async (btn: HTMLButtonElement, withLlm: boolean, deliver: (r: { markdown: string; filename: string }) => Promise<void>) => {
+  const mkBtn = (emoji: string, label: string, onClick: () => void | Promise<void>) => {
+    const b = document.createElement('button');
+    b.className = 'act';
+    b.innerHTML = `<span>${emoji}</span><span>${label}</span>`;
+    b.addEventListener('click', () => void onClick());
+    if (label.includes('批量')) panel.appendChild(document.createElement('div')).className = 'sep';
+    panel.appendChild(b);
+    buttons.push(b);
+    return b;
+  };
+
+  const run = async (withLlm: boolean, deliver: (n: { markdown: string; filename: string }) => Promise<void>) => {
     if (busy) return;
     busy = true;
     buttons.forEach((b) => (b.disabled = true));
@@ -109,20 +107,18 @@ function injectPanel(): PanelElements {
     } finally {
       busy = false;
       buttons.forEach((b) => (b.disabled = false));
-      void btn;
     }
   };
 
-  buttons.push(
-    mkBtn('⬇️', '下载 Markdown 笔记', (btn) => run(btn, false, async (n) => downloadText(n.filename, n.markdown))),
-    mkBtn('📋', '复制到剪贴板', (btn) =>
-      run(btn, false, async (n) => {
-        await navigator.clipboard.writeText(n.markdown);
-      }),
-    ),
-    mkBtn('✨', 'AI 加工后下载', (btn) => run(btn, true, async (n) => downloadText(n.filename, n.markdown))),
-    mkBtn('🧩', '打开导出面板', () => chrome.runtime.openOptionsPage?.() ?? window.open(chrome.runtime.getURL('/options.html'), '_blank')),
+  mkBtn('⬇️', '下载 Markdown 笔记', () => run(false, async (n) => downloadText(n.filename, n.markdown)));
+  mkBtn('📋', '复制到剪贴板', () =>
+    run(false, async (n) => {
+      await navigator.clipboard.writeText(n.markdown);
+    }),
   );
+  mkBtn('✨', 'AI 加工后下载', () => run(true, async (n) => downloadText(n.filename, n.markdown)));
+  mkBtn('📚', '批量导出历史对话', () => openBatchOverlay());
+  mkBtn('🧩', '打开导出面板', () => chrome.runtime.openOptionsPage());
 
   fab.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -135,15 +131,6 @@ function injectPanel(): PanelElements {
   shadow.appendChild(fab);
   shadow.appendChild(panel);
   document.documentElement.appendChild(host);
-
-  return {
-    host,
-    setBusy: (b) => buttons.forEach((x) => (x.disabled = b)),
-    status: (text, kind) => {
-      status.className = `status ${kind ?? ''}`.trim();
-      status.textContent = text;
-    },
-  };
 }
 
 export default defineContentScript({
@@ -155,12 +142,11 @@ export default defineContentScript({
   ],
   runAt: 'document_idle',
   main() {
-    // popup 面板请求：抓取当前对话
     chrome.runtime.onMessage.addListener((msg: TabMessage, _sender, sendResponse) => {
       if (msg?.type === 'chatharvest:scrape') {
         scrapeCurrentConversation(location)
-          .then((conversation) => {
-            const resp: ScrapeResponse = { ok: true, conversation };
+          .then(({ conversation, route }) => {
+            const resp: ScrapeResponse = { ok: true, conversation, route };
             sendResponse(resp);
           })
           .catch((err: unknown) => {
@@ -171,6 +157,11 @@ export default defineContentScript({
             sendResponse(resp);
           });
         return true;
+      }
+      if (msg?.type === 'chatharvest:open-batch') {
+        openBatchOverlay();
+        sendResponse({ ok: true });
+        return false;
       }
       return false;
     });

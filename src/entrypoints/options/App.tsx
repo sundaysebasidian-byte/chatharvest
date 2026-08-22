@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LLM_PRESETS } from '@/core/enrich/llm';
 import { NotionClient } from '@/core/renderers/notion';
+import { YuqueClient } from '@/core/renderers/yuque';
 import { getSettings, saveSettings, type Settings } from '@/ext/storage';
 
 export default function App() {
@@ -8,7 +9,8 @@ export default function App() {
   const [preset, setPreset] = useState('openai');
   const [llmMsg, setLlmMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [notionMsg, setNotionMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [testing, setTesting] = useState<'llm' | 'notion' | null>(null);
+  const [yuqueMsg, setYuqueMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [testing, setTesting] = useState<'llm' | 'notion' | 'yuque' | null>(null);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -35,6 +37,26 @@ export default function App() {
     setPreset(id);
     const p = LLM_PRESETS.find((x) => x.id === id);
     if (p && p.baseURL) patchLlm({ baseURL: p.baseURL, model: p.defaultModel });
+  };
+
+  const patchYuque = (part: Partial<Settings['yuque']>) =>
+    setSettings({ ...settings, yuque: { ...settings.yuque, ...part } });
+
+  const testYuque = async () => {
+    setTesting('yuque');
+    setYuqueMsg(null);
+    try {
+      const client = new YuqueClient(settings.yuque.token);
+      const login = await client.ping();
+      setYuqueMsg({
+        ok: true,
+        text: `连接成功！当前用户：${login}。请确认知识库 namespace「${settings.yuque.namespace || '未填写'}」格式为 用户名/知识库slug。`,
+      });
+    } catch (err) {
+      setYuqueMsg({ ok: false, text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setTesting(null);
+    }
   };
 
   const save = async () => {
@@ -160,6 +182,40 @@ export default function App() {
           {testing === 'notion' ? '测试中…' : '测试连接'}
         </button>
         {notionMsg && <div className={`msg ${notionMsg.ok ? 'ok' : 'err'}`}>{notionMsg.text}</div>}
+      </div>
+
+      <div className="card">
+        <h2>🐦 语雀导出（增量更新）</h2>
+        <p className="hint">
+          在语雀 <a href="https://www.yuque.com/settings/tokens" target="_blank" rel="noreferrer">设置 → 开发者</a>{' '}
+          创建 Token（需要「文档」读写权限）。知识库 namespace 是知识库地址{' '}
+          <code className="k">yuque.com/用户名/知识库slug</code> 里的最后两段，如{' '}
+          <code className="k">sebasidian/notes</code>。
+          同一对话再次导出时会<b>更新同一篇文档</b>，不会重复建文。
+        </p>
+        <div className="grid2">
+          <div className="field">
+            <label>Token</label>
+            <input
+              type="password"
+              value={settings.yuque.token}
+              placeholder="在语雀设置中生成"
+              onChange={(e) => patchYuque({ token: e.target.value.trim() })}
+            />
+          </div>
+          <div className="field">
+            <label>知识库 namespace</label>
+            <input
+              value={settings.yuque.namespace}
+              placeholder="sebasidian/notes"
+              onChange={(e) => patchYuque({ namespace: e.target.value.trim() })}
+            />
+          </div>
+        </div>
+        <button className="btn" onClick={testYuque} disabled={testing === 'yuque'}>
+          {testing === 'yuque' ? '测试中…' : '测试连接'}
+        </button>
+        {yuqueMsg && <div className={`msg ${yuqueMsg.ok ? 'ok' : 'err'}`}>{yuqueMsg.text}</div>}
       </div>
 
       <div className="card">

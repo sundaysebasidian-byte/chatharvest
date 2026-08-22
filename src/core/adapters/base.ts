@@ -1,4 +1,4 @@
-import type { Platform, UnifiedConversation } from '../types';
+import type { ListedConversation, Platform, UnifiedConversation } from '../types';
 
 export class AdapterError extends Error {
   constructor(message: string) {
@@ -21,11 +21,17 @@ export interface PlatformAdapter {
   fetchConversation(conversationId: string): Promise<UnifiedConversation>;
   /** doc 作为参数传入便于单元测试；url 用于回填元信息 */
   scrapeFromDOM(doc: Document, url: string): Promise<UnifiedConversation>;
+  /** 历史对话列表（批量导出用）；无稳定列表 API 的平台可不实现 */
+  listConversations?(max: number): Promise<ListedConversation[]>;
 }
 
-/** 同源 fetch 的公共封装（携带登录态 cookie） */
+/** 同源 fetch 的公共封装（携带登录态 cookie + 15s 超时） */
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, { credentials: 'include', ...init });
+  const res = await fetch(path, {
+    credentials: 'include',
+    signal: AbortSignal.timeout(15_000),
+    ...init,
+  });
   if (!res.ok) {
     throw new AdapterError(`API ${path} 请求失败（HTTP ${res.status}）`);
   }

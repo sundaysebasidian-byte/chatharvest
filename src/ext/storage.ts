@@ -4,12 +4,14 @@ import { fingerprint } from '../core/renderers/markdown';
 export interface Settings {
   llm: { baseURL: string; apiKey: string; model: string };
   notion: { token: string; databaseId: string };
+  yuque: { token: string; namespace: string };
   export: { useCallouts: boolean; includeThinking: boolean; autoEnrich: boolean };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   llm: { baseURL: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' },
   notion: { token: '', databaseId: '' },
+  yuque: { token: '', namespace: '' },
   export: { useCallouts: true, includeThinking: true, autoEnrich: true },
 };
 
@@ -41,6 +43,7 @@ export async function getSettings(): Promise<Settings> {
   return {
     llm: { ...DEFAULT_SETTINGS.llm, ...raw.llm },
     notion: { ...DEFAULT_SETTINGS.notion, ...raw.notion },
+    yuque: { ...DEFAULT_SETTINGS.yuque, ...raw.yuque },
     export: { ...DEFAULT_SETTINGS.export, ...raw.export },
   };
 }
@@ -64,7 +67,7 @@ export async function findExport(conv: UnifiedConversation): Promise<ExportRecor
 export async function recordExport(
   conv: UnifiedConversation,
   target: ExportTarget,
-  notionPageUrl?: string,
+  extras?: { notionPageUrl?: string; yuqueSlug?: string },
 ): Promise<{ unchanged: boolean }> {
   const fp = fingerprint(conv);
   const key = `${conv.meta.platform}:${conv.meta.id}`;
@@ -79,7 +82,8 @@ export async function recordExport(
     url: conv.meta.url,
     exportedAt: Math.floor(Date.now() / 1000),
     target,
-    ...(notionPageUrl ? { notionPageUrl } : {}),
+    ...(extras?.notionPageUrl ? { notionPageUrl: extras.notionPageUrl } : {}),
+    ...(extras?.yuqueSlug ? { yuqueSlug: extras.yuqueSlug } : {}),
   };
   await storage().set({ [EXPORTS_KEY]: map });
   return { unchanged };
