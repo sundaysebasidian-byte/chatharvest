@@ -6,7 +6,7 @@
 
 ### 方式一：GitHub Release（免开发者模式构建）
 
-1. 到 [**Releases**](https://github.com/sundaysebasian-byte/chatharvest/releases) 下载最新 `chatharvest-*.zip` 并解压
+1. 到 [**Releases**](https://github.com/sundaysebasidian-byte/chatharvest/releases) 下载最新 `chatharvest-*.zip` 并解压
 2. Chrome 打开 `chrome://extensions` → 右上角开启「**开发者模式**」
 3. 「加载已解压的扩展程序」→ 选择解压出的文件夹
 4. 工具栏出现 📝 即可使用（首次使用见[用户手册](docs/用户手册.md)）
@@ -14,7 +14,7 @@
 ### 方式二：从源码构建
 
 ```bash
-git clone https://github.com/sundaysebasian-byte/chatharvest.git
+git clone https://github.com/sundaysebasidian-byte/chatharvest.git
 cd chatharvest
 npm install && npm run build
 # 加载 .output/chrome-mv3（同上第 2、3 步）
